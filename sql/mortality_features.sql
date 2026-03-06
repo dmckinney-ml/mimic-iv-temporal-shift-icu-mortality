@@ -77,10 +77,10 @@ vitals_raw AS (
       WHEN ce.itemid = 220210 AND ce.valuenum BETWEEN 0 AND 80 THEN ce.valuenum
 
       -- Temperature C
-      WHEN ce.itemid = 223761 AND ce.valuenum BETWEEN 25 AND 45 THEN ce.valuenum
+      WHEN ce.itemid = 223762 AND ce.valuenum BETWEEN 25 AND 45 THEN ce.valuenum
 
       -- Temperature F -> convert to C
-      WHEN ce.itemid = 223762 AND ce.valuenum BETWEEN 77 AND 113
+      WHEN ce.itemid = 223761 AND ce.valuenum BETWEEN 77 AND 113
         THEN (ce.valuenum - 32) * 5.0 / 9.0
 
       -- SpO2
@@ -98,8 +98,8 @@ vitals_raw AS (
       220180, -- DBP
       220052, -- MAP
       220210, -- RR
-      223761, -- Temp C
-      223762, -- Temp F
+      223762, -- Temp C
+      223761, -- Temp F
       220277  -- SpO2
     )
     AND ce.valuenum IS NOT NULL
@@ -115,7 +115,7 @@ vitals_labeled AS (
       WHEN itemid = 220180 THEN 'dbp'
       WHEN itemid = 220052 THEN 'map'
       WHEN itemid = 220210 THEN 'resp_rate'
-      WHEN itemid IN (223761, 223762) THEN 'temperature_c'
+      WHEN itemid IN (223762, 223761) THEN 'temperature_c'
       WHEN itemid = 220277 THEN 'spo2'
     END AS feature_name,
     valuenum_clean AS valuenum

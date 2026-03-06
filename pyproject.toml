@@ -1,0 +1,29 @@
+[project]
+name = "mimic-iv-temporal-shift-icu-mortality"
+version = "0.1.0"
+description = "Project to analyse Temporal Dataset Shift and Model Maintenance in ICU Mortality Prediction (MIMIC-IV v3.1)"
+authors = [
+    {name = "David McKinney",email = "40120430+dmckinney-ml@users.noreply.github.com"}
+]
+license = {text = "MIT"}
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "jupyter (>=1.1.1,<2.0.0)",
+    "ipykernel (>=7.2.0,<8.0.0)",
+    "numpy (>=2.4.2,<3.0.0)",
+    "scikit-learn (>=1.8.0,<2.0.0)",
+    "google-cloud-bigquery (>=3.40.1,<4.0.0)",
+    "db-dtypes (>=1.5.0,<2.0.0)",
+    "google-cloud-bigquery-storage (>=2.36.2,<3.0.0)",
+    "xgboost (>=3.2.0,<4.0.0)"
+]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry.group.dev.dependencies]
+seaborn = "^0.13.2"
+
