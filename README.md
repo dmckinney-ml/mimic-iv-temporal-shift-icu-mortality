@@ -349,7 +349,7 @@ These features allow models to leverage **informative missingness**.
 
 ## Final Feature Table
 
-The final dataset contains approximately **100–120 features per ICU stay**.
+The final dataset contains approximately **161 features per ICU stay**.
 
 Each row represents:
 
