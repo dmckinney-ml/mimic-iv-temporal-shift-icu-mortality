@@ -438,6 +438,9 @@ _95% CIs from 1,000 stratified bootstrap resamples (percentile method)._
 | 2017–2019 | 0.890 | (0.882, 0.897) | 0.567 | 0.067 | (0.065, 0.069) |
 | 2020–2022 | 0.880 | (0.871, 0.888) | 0.586 | 0.079 | (0.077, 0.082) |
 
+![Temporal AUROC](figures/temporal_auroc.png)
+![Temporal Brier Score](figures/temporal_brier.png)
+
 ### Calibration — XGBoost
 
 | Cohort    | ECE   | Calibration Slope |
@@ -445,6 +448,12 @@ _95% CIs from 1,000 stratified bootstrap resamples (percentile method)._
 | 2014–2016 | 0.012 | 0.993             |
 | 2017–2019 | 0.011 | 1.057             |
 | 2020–2022 | 0.010 | 0.994             |
+
+![Temporal ECE](figures/temporal_ece.png)
+
+| 2014–2016                                                            | 2017–2019                                                            | 2020–2022                                                            |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| ![Calibration 2014–2016](figures/calibration_xgboost_2014__2016.png) | ![Calibration 2017–2019](figures/calibration_xgboost_2017__2019.png) | ![Calibration 2020–2022](figures/calibration_xgboost_2020__2022.png) |
 
 ### Threshold Stability — XGBoost (threshold = 0.0885 fixed from validation)
 
@@ -461,6 +470,9 @@ _95% CIs from 1,000 stratified bootstrap resamples (percentile method)._
 | Static (no retrain) | 0.883      | 0.564      | 0.0726     | 0.0108   |
 | Expanding window    | 0.889      | 0.584      | 0.0708     | 0.0094   |
 | Rolling window (2)  | 0.888      | 0.578      | 0.0714     | 0.0099   |
+
+![XGBoost AUROC Policy Comparison](figures/xgboost_auroc_policy_comparison.png)
+![XGBoost ECE Policy Comparison](figures/xgboost_ece_policy_comparison.png)
 
 ### Retraining Strategy Comparison — Logistic Regression (mean across 3 test cohorts)
 
@@ -523,9 +535,26 @@ sql/
   mortality_features.sql
 
 notebooks/
-  exploratory_analysis.ipynb           # EDA, missingness, feature distributions, XGBoost baseline
-  temporal_model_training.ipynb        # Main pipeline: temporal splits, LR + XGBoost, calibration, threshold analysis
+  exploratory_analysis.ipynb            # EDA, missingness, feature distributions, XGBoost baseline
+  temporal_model_training.ipynb         # Main pipeline: temporal splits, LR + XGBoost, calibration, threshold analysis
   temporal_retraining_experiments.ipynb # Retraining policy comparison: static vs. expanding vs. rolling window
+
+figures/
+  README.md                             # Catalogue and description of every generated figure
+  temporal_auroc.png                    # AUROC trend across prospective cohorts (LR + XGBoost)
+  temporal_auprc.png                    # AUPRC trend across prospective cohorts
+  temporal_brier.png                    # Brier score trend across prospective cohorts
+  temporal_ece.png                      # ECE trend across prospective cohorts
+  calibration_xgboost_2014__2016.png    # XGBoost reliability diagram — 2014–2016
+  calibration_xgboost_2017__2019.png    # XGBoost reliability diagram — 2017–2019
+  calibration_xgboost_2020__2022.png    # XGBoost reliability diagram — 2020–2022
+  xgboost_auroc_policy_comparison.png   # Retraining policy AUROC comparison
+  xgboost_brier_policy_comparison.png   # Retraining policy Brier score comparison
+  xgboost_ece_policy_comparison.png     # Retraining policy ECE comparison
+  temporal_shift_lactate.png            # Lactate distribution by temporal group (EDA)
+  temporal_shift_map.png                # MAP distribution by temporal group (EDA)
+  temporal_shift_creatinine.png         # Creatinine distribution by temporal group (EDA)
+  temporal_shift_age.png                # Age distribution by temporal group (EDA)
 
 feature_dictionary.md
 RESULTS_TEMPLATE.md
