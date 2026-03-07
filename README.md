@@ -1,4 +1,4 @@
-![Research Status](https://img.shields.io/badge/status-active_research-blue)
+![Research Status](https://img.shields.io/badge/status-complete-brightgreen)
 ![Dataset](https://img.shields.io/badge/dataset-MIMIC--IV-green)
 ![Task](https://img.shields.io/badge/task-ICU%20mortality%20prediction-orange)
 ![Models](https://img.shields.io/badge/models-LR%20%7C%20XGBoost-purple)
@@ -75,7 +75,7 @@ MIMIC-IV contains deidentified electronic health record data from patients admit
 Key characteristics:
 
 - ~65,000 ICU patients
-- ~94,000 ICU stays
+- 85,242 ICU stays (study cohort; adult, first stay per admission)
 - Detailed physiological monitoring
 - Laboratory results
 - Admission metadata
@@ -400,8 +400,8 @@ Models are trained on the earliest cohort and evaluated on **three prospective t
 
 | Phase      | Cohort    | N      | Mortality Rate |
 | ---------- | --------- | ------ | -------------- |
-| Train      | 2008–2010 | —      | —              |
-| Validation | 2011–2013 | —      | —              |
+| Train      | 2008–2010 | 27,195 | 10.5%          |
+| Validation | 2011–2013 | 17,673 | 11.0%          |
 | Test 1     | 2014–2016 | 16,348 | 11.2%          |
 | Test 2     | 2017–2019 | 14,434 | 10.9%          |
 | Test 3     | 2020–2022 | 9,592  | 13.3%          |
@@ -420,19 +420,23 @@ This design enables measurement of:
 
 ### Discrimination — Logistic Regression
 
-| Cohort    | AUROC | AUPRC | Brier |
-| --------- | ----- | ----- | ----- |
-| 2014–2016 | 0.858 | 0.496 | 0.171 |
-| 2017–2019 | 0.870 | 0.521 | 0.185 |
-| 2020–2022 | 0.865 | 0.554 | 0.202 |
+_95% CIs from 1,000 stratified bootstrap resamples (percentile method)._
+
+| Cohort    | AUROC | AUROC 95% CI   | AUPRC | Brier | Brier 95% CI   |
+| --------- | ----- | -------------- | ----- | ----- | -------------- |
+| 2014–2016 | 0.858 | (0.849, 0.867) | 0.496 | 0.171 | (0.167, 0.174) |
+| 2017–2019 | 0.870 | (0.862, 0.879) | 0.521 | 0.185 | (0.181, 0.189) |
+| 2020–2022 | 0.865 | (0.855, 0.874) | 0.554 | 0.202 | (0.197, 0.207) |
 
 ### Discrimination — XGBoost
 
-| Cohort    | AUROC | AUPRC | Brier |
-| --------- | ----- | ----- | ----- |
-| 2014–2016 | 0.880 | 0.540 | 0.071 |
-| 2017–2019 | 0.890 | 0.567 | 0.067 |
-| 2020–2022 | 0.880 | 0.586 | 0.079 |
+_95% CIs from 1,000 stratified bootstrap resamples (percentile method)._
+
+| Cohort    | AUROC | AUROC 95% CI   | AUPRC | Brier | Brier 95% CI   |
+| --------- | ----- | -------------- | ----- | ----- | -------------- |
+| 2014–2016 | 0.880 | (0.871, 0.888) | 0.540 | 0.071 | (0.069, 0.073) |
+| 2017–2019 | 0.890 | (0.882, 0.897) | 0.567 | 0.067 | (0.065, 0.069) |
+| 2020–2022 | 0.880 | (0.871, 0.888) | 0.586 | 0.079 | (0.077, 0.082) |
 
 ### Calibration — XGBoost
 
@@ -450,15 +454,61 @@ This design enables measurement of:
 | 2017–2019 | 85.7%       | 74.4%       | 29.1% | 32.1%      | 10.9%          |
 | 2020–2022 | 86.1%       | 71.3%       | 31.4% | 36.3%      | 13.3%          |
 
+### Retraining Strategy Comparison — XGBoost (mean across 3 test cohorts)
+
+| Policy              | Mean AUROC | Mean AUPRC | Mean Brier | Mean ECE |
+| ------------------- | ---------- | ---------- | ---------- | -------- |
+| Static (no retrain) | 0.883      | 0.564      | 0.0726     | 0.0108   |
+| Expanding window    | 0.889      | 0.584      | 0.0708     | 0.0094   |
+| Rolling window (2)  | 0.888      | 0.578      | 0.0714     | 0.0099   |
+
+### Retraining Strategy Comparison — Logistic Regression (mean across 3 test cohorts)
+
+| Policy              | Mean AUROC | Mean AUPRC | Mean Brier | Mean ECE | Worst Brier |
+| ------------------- | ---------- | ---------- | ---------- | -------- | ----------- |
+| Static (no retrain) | 0.864      | 0.524      | 0.186      | 0.287    | 0.202       |
+| Expanding window    | 0.868      | 0.531      | 0.169      | 0.262    | 0.169       |
+| Rolling window (2)  | 0.868      | 0.528      | 0.163      | 0.252    | 0.168       |
+
+### Per-Cohort AUROC with 95% Bootstrap CI — XGBoost
+
+| Cohort    | Static               | Expanding Window     | Rolling Window       |
+| --------- | -------------------- | -------------------- | -------------------- |
+| 2014–2016 | 0.880 (0.871, 0.888) | 0.885 (0.878, 0.893) | 0.885 (0.878, 0.893) |
+| 2017–2019 | 0.890 (0.882, 0.897) | 0.894 (0.887, 0.902) | 0.891 (0.883, 0.898) |
+| 2020–2022 | 0.880 (0.871, 0.888) | 0.887 (0.878, 0.896) | 0.887 (0.879, 0.896) |
+
+CI bands overlap between all policies at all cohorts — AUROC gains from retraining are **not statistically significant** for XGBoost.
+
+### Per-Cohort Brier Score with 95% Bootstrap CI — Logistic Regression
+
+| Cohort    | Static               | Expanding Window     | Rolling Window       |
+| --------- | -------------------- | -------------------- | -------------------- |
+| 2014–2016 | 0.171 (0.167, 0.174) | 0.168 (0.165, 0.172) | 0.168 (0.165, 0.172) |
+| 2017–2019 | 0.185 (0.181, 0.189) | 0.169 (0.166, 0.173) | 0.164 (0.160, 0.167) |
+| 2020–2022 | 0.202 (0.197, 0.207) | 0.169 (0.165, 0.173) | 0.158 (0.154, 0.162) |
+
+CI bands do not overlap between static and retraining policies at 2017–2019 and 2020–2022 — Brier score improvements from retraining are **statistically significant** for Logistic Regression.
+
+### Per-Cohort ECE with 95% Bootstrap CI — Logistic Regression
+
+| Cohort    | Static               | Expanding Window     | Rolling Window       |
+| --------- | -------------------- | -------------------- | -------------------- |
+| 2014–2016 | 0.267 (0.264, 0.272) | 0.263 (0.259, 0.267) | 0.263 (0.259, 0.267) |
+| 2017–2019 | 0.292 (0.288, 0.296) | 0.269 (0.265, 0.274) | 0.258 (0.254, 0.262) |
+| 2020–2022 | 0.303 (0.298, 0.308) | 0.255 (0.250, 0.260) | 0.234 (0.229, 0.239) |
+
+ECE CI bands do not overlap between static and either retraining policy at 2017–2019 and 2020–2022, nor between expanding and rolling window at 2020–2022 — ECE improvements from retraining are **statistically significant**, with rolling window providing the best calibration.
+
 ### Summary of Findings
 
-**RQ1 — Discrimination decay:** Minimal. XGBoost AUROC is stable within ±0.01 across all three prospective cohorts (0.880–0.890). AUPRC increases over time, driven mechanically by the rising mortality prevalence in the 2020–2022 cohort rather than model improvement.
+**RQ1 — Discrimination decay:** Minimal. XGBoost AUROC is stable within ±0.01 across all three prospective cohorts (0.880–0.890), with 95% bootstrap CIs spanning [0.871, 0.897] and confirming reliable discrimination throughout. AUPRC increases over time, driven mechanically by the rising mortality prevalence in the 2020–2022 cohort rather than model improvement.
 
 **RQ2 — Calibration drift vs. discrimination:** XGBoost shows near-perfect and stable calibration (ECE ≈ 0.01, slope ≈ 1.0) across all cohorts — calibration does **not** drift more than discrimination. Logistic Regression shows pre-existing miscalibration (ECE ≈ 0.27) that worsens incrementally; this reflects onset miscalibration from `class_weight="balanced"` rather than temporal drift.
 
-**RQ3 — Threshold instability:** The dominant operational finding. Alert rate inflates from 31.1% to 36.3% between the 2014–2016 and 2020–2022 cohorts under a fixed threshold, driven by the rising mortality prevalence in the latter cohort. Sensitivity remains stable (84–86%), but the increased alert burden represents a clinically significant alert fatigue risk under fixed-threshold deployment.
+**RQ3 — Retraining strategies:** For XGBoost, retraining produces consistent AUROC improvements of +0.005 to +0.006 over the static baseline, but 95% bootstrap CI bands overlap between all policies at every cohort — these gains are **not statistically significant**. XGBoost calibration differences between policies are similarly non-significant. For Logistic Regression, rolling window retraining produces **statistically significant** calibration improvements: Brier score falls from 0.202 (95% CI: 0.197–0.207) to 0.158 (0.154–0.162) at the 2020–2022 cohort, with non-overlapping CI bands confirming significance. ECE drops correspondingly from 0.303 (0.298–0.308) to 0.234 (0.229–0.239). Rolling window is also statistically significantly better than expanding window for LR Brier and ECE at 2020–2022. Neither strategy rescues LR's fundamental onset miscalibration; post-hoc recalibration (Platt scaling / isotonic regression) remains necessary for LR to be clinically useful.
 
-> **Note:** RQ3 (retraining strategies) is addressed in planned follow-on experiments.
+**Threshold instability:** Alert rate inflates from 31.1% to 36.3% between the 2014–2016 and 2020–2022 cohorts under a fixed XGBoost threshold, driven by rising mortality prevalence. Sensitivity remains stable (84–86%), but the increased alert burden represents a clinically significant alert fatigue risk under fixed-threshold deployment.
 
 ---
 
@@ -473,8 +523,9 @@ sql/
   mortality_features.sql
 
 notebooks/
-  exploratory_analysis.ipynb     # EDA, missingness, feature distributions, XGBoost baseline
-  temporal_model_training.ipynb  # Main pipeline: temporal splits, LR + XGBoost, calibration, threshold analysis
+  exploratory_analysis.ipynb           # EDA, missingness, feature distributions, XGBoost baseline
+  temporal_model_training.ipynb        # Main pipeline: temporal splits, LR + XGBoost, calibration, threshold analysis
+  temporal_retraining_experiments.ipynb # Retraining policy comparison: static vs. expanding vs. rolling window
 
 feature_dictionary.md
 RESULTS_TEMPLATE.md
@@ -502,16 +553,25 @@ https://physionet.org/content/mimiciv/3.1/
 
 ## Acknowledgements
 
-This project uses the MIMIC-IV v3.1 dataset developed by the MIT Laboratory for Computational Physiology.
+This project uses the MIMIC-IV v3.1 dataset. Please cite the following when referencing this work:
+
+**Dataset:**
+Johnson, A., Bulgarelli, L., Pollard, T., Gow, B., Moody, B., Horng, S., Celi, L. A., & Mark, R. (2024). MIMIC-IV (version 3.1). PhysioNet. https://doi.org/10.13026/kpb9-mt58
+
+**Original publication:**
+Johnson, A.E.W., Bulgarelli, L., Shen, L. et al. MIMIC-IV, a freely accessible electronic health record dataset. _Sci Data_ 10, 1 (2023). https://doi.org/10.1038/s41597-022-01899-x
+
+**PhysioNet:**
+Goldberger, A., Amaral, L., Glass, L., Hausdorff, J., Ivanov, P. C., Mark, R., ... & Stanley, H. E. (2000). PhysioBank, PhysioToolkit, and PhysioNet: Components of a new research resource for complex physiologic signals. _Circulation_ 101(23), pp. e215–e220. https://doi.org/10.1161/01.CIR.101.23.e215
 
 ---
 
 ## Future Work
 
-- **Retraining experiments** — rolling retrain (train on 2008–2013, then 2008–2016) to quantify whether periodic updates suppress alert burden inflation and whether discrimination gains are meaningful
-- **Recalibration baseline** — Platt scaling / isotonic regression applied post-hoc to the frozen model to isolate calibration drift from discrimination decay
-- **Explicit drift detection** — population-level covariate shift monitoring (e.g., MMD, PSI) to characterise _when_ and _which features_ shift across cohorts
-- **COVID-era analysis** — the 2020–2022 cohort shows elevated mortality (13.3% vs ~11%) and inflated alert rate; explicit analysis of whether this represents a structural distributional break
+- **Post-hoc recalibration** — Platt scaling / isotonic regression applied to the frozen LR model to separate onset miscalibration from temporal drift; necessary before LR can be considered clinically deployable
+- **Threshold recalibration under prevalence shift** — dynamic threshold adjustment policies to control alert burden as mortality prevalence changes across cohorts (e.g., maintaining a fixed alert rate rather than fixed sensitivity)
+- **Explicit drift detection** — population-level covariate shift monitoring (e.g., MMD, PSI) to characterise _when_ and _which features_ shift across cohorts and trigger retraining decisions
+- **COVID-era analysis** — the 2020–2022 cohort shows elevated mortality (13.3% vs ~11%) and inflated alert rate; explicit analysis of whether this represents a structural distributional break or a transient shock
 - **External validation** — evaluation on an independent ICU dataset to assess generalisability beyond BIDMC
 
 ---
