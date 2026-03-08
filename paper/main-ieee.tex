@@ -1,0 +1,515 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{url}
+\usepackage[caption=false,font=footnotesize]{subfig}
+
+\graphicspath{{../figures/}}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{Temporal Dataset Shift and Model Maintenance\\
+  for ICU Mortality Prediction in MIMIC-IV}
+
+\author{
+  \IEEEauthorblockN{David McKinney}
+  \IEEEauthorblockA{Independent Researcher\\
+    Ann Arbor, MI, USA}
+}
+
+\maketitle
+
+\begin{abstract}
+  Clinical prediction models are often developed under an implicit assumption
+  that data-generating processes remain stable after deployment. In intensive
+  care, however, patient case-mix, testing patterns, and treatment practices
+  evolve over time, creating temporal dataset shift. Using MIMIC-IV v3.1, we
+  studied ICU in-hospital mortality prediction across 85,242 adult first-ICU
+  stays spanning anchor-year groups from 2008--2010 through 2020--2022. Models
+  trained on the earliest cohort were prospectively evaluated on three later
+  test cohorts, with additional experiments comparing static deployment,
+  expanding-window retraining, and rolling-window retraining. XGBoost showed
+  stable discrimination and calibration under static deployment (AUROC
+  0.880--0.890, ECE 0.010--0.012), whereas logistic regression (LR) exhibited
+  substantially poorer calibration throughout (ECE 0.267--0.303) despite
+  similarly stable discrimination (AUROC 0.858--0.870). Operationally, a fixed
+  XGBoost threshold selected on the 2011--2013 validation cohort produced alert
+  rate inflation from 31.1\% to 36.3\% by 2020--2022 as mortality prevalence
+  increased. Bootstrap confidence intervals from 1,000 stratified resamples
+  showed that XGBoost retraining gains were small and not statistically
+  significant, whereas LR rolling-window retraining significantly improved Brier
+  score and expected calibration error. These findings highlight the importance
+  of monitoring calibration and alert burden alongside AUROC, and suggest that
+  for well-specified tree-based models, threshold recalibration may be more
+  important than full model retraining.
+\end{abstract}
+
+\begin{IEEEkeywords}
+  clinical machine learning, temporal dataset shift, ICU mortality prediction,
+  model maintenance, calibration, alert fatigue, MIMIC-IV, gradient-boosted trees
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Machine learning (ML) models are increasingly used in healthcare for
+risk prediction, early warning systems, and clinical decision support
+\cite{rajkomar2018scalable,harutyunyan2019multitask}. In critical care,
+mortality prediction has long been studied through severity scores such
+as APACHE II \cite{knaus1985apache}, and more recent ML approaches often
+report strong discrimination on retrospective test sets. A central
+weakness of many such evaluations is the assumption that patients,
+documentation patterns, and clinical workflows remain stationary after
+model development.
+
+That assumption is rarely valid in practice. Changes in admission
+patterns, laboratory ordering behavior, treatment protocols, and
+external events such as the COVID-19 pandemic can alter both covariate
+distributions and outcome prevalence. Under these conditions, a model
+may preserve ranking performance while becoming poorly calibrated or
+operationally burdensome. Dataset shift therefore matters not only for
+conventional discrimination metrics, but also for how a model behaves
+when embedded in a real clinical decision threshold
+\cite{quinonero2009dataset,moreno2012unifying}.
+
+This distinction is especially important in deployment settings where
+predicted probabilities are converted into alerts. AUROC measures
+ranking and is largely insensitive to calibration, whereas calibration
+directly affects the clinical meaning of a given risk threshold
+\cite{guo2017calibration}. Under prevalence shift, alert burden can rise
+even when discrimination remains constant, contributing to alert fatigue
+and erosion of clinician trust \cite{van2006overriding}. Prior work has
+documented calibration drift in clinical prediction models
+\cite{davis2017calibration} and reduced feature robustness in
+non-stationary EHR settings \cite{nestor2019feature}, but fewer studies
+connect these phenomena to threshold-level operational behavior over a
+long deployment horizon.
+
+This study uses the MIMIC-IV v3.1 database
+\cite{johnson2023mimic,goldberger2000physiobank} to examine temporal
+robustness in ICU mortality prediction across five ordered cohorts
+spanning 14 years of clinical practice (2008–2022). We conduct an
+empirical evaluation of discrimination, calibration stability, and
+operational threshold behavior under a prospective deployment
+simulation, and compare static and retraining-based model maintenance
+strategies. Specifically, we address the following research questions:
+
+\begin{enumerate}
+  \item[\textbf{RQ1:}] Does predictive discrimination degrade across future
+        ICU cohorts under static deployment?
+  \item[\textbf{RQ2:}] Does calibration or threshold behavior drift even
+        when discrimination remains stable?
+  \item[\textbf{RQ3:}] Do retraining policies materially improve temporal
+        performance, and for which models and metrics?
+\end{enumerate}
+
+\section{Methods}
+
+\subsection{Dataset and Cohort Construction}
+
+We used MIMIC-IV v3.1 \cite{johnson2023mimic,goldberger2000physiobank}, a
+publicly available de-identified electronic health record database containing
+ICU and hospital data from Beth Israel Deaconess Medical Center. The study cohort included adult patients ($\geq 18$ years) and
+only the first ICU stay within each hospital admission. ICU stays required
+valid admission timestamps and linked hospital admission data. The final cohort
+contained 85,242 ICU stays, with overall in-hospital mortality of 11.1\%.
+
+Temporal ordering used the MIMIC-IV \texttt{anchor\_year\_group} field. We
+defined one training cohort, one validation cohort, and three prospective test
+cohorts, as summarized in Table~\ref{tab:cohorts}. This forward-only design prevents temporal leakage and approximates how a
+model trained on historical data would be deployed on future ICU populations.
+
+\begin{table}[t]
+  \centering
+  \caption{Temporal Cohort Splits}
+  \label{tab:cohorts}
+  \begin{tabular}{llcc}
+    \toprule
+    \textbf{Phase} & \textbf{Period} & \textbf{N} & \textbf{Mortality (\%)} \\
+    \midrule
+    Train          & 2008--2010      & 27{,}195   & 10.5                    \\
+    Validation     & 2011--2013      & 17{,}673   & 11.0                    \\
+    Test 1         & 2014--2016      & 16{,}348   & 11.2                    \\
+    Test 2         & 2017--2019      & 14{,}434   & 10.9                    \\
+    Test 3         & 2020--2022      & 9{,}592    & 13.3                    \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Outcome and Feature Engineering}
+
+The outcome was in-hospital mortality, defined as
+\texttt{admissions.deathtime IS NOT NULL}. Predictors were extracted from the
+first 6 hours of ICU admission to support early clinical risk estimation while
+avoiding leakage from later events.
+
+The SQL pipeline constructs an integrated tabular feature table
+from ICU charted vitals, hospital laboratory measurements, neurologic status,
+demographics, admission metadata, and prior comorbidity history. The final
+modeling table contains 161 features per ICU stay before categorical one-hot
+expansion. Continuous physiologic variables were summarized using mean,
+minimum, maximum, and last-observed values within the six-hour feature window.
+Binary presence indicators were included to capture informative missingness
+patterns, such as the ordering of lactate measurements reflecting clinical
+concern.
+
+Core feature groups were:
+\begin{itemize}
+  \item \textbf{Demographics and admission context:} age, sex,
+        admission type, admission location, insurance, race, and marital
+        status.
+  \item \textbf{Vital signs:} heart rate, systolic blood pressure,
+        diastolic blood pressure, mean arterial pressure, respiratory rate,
+        temperature, and SpO$_2$.
+  \item \textbf{Laboratory values:} creatinine, blood urea nitrogen,
+        sodium, potassium, chloride, bicarbonate, glucose, white blood cell
+        count, hemoglobin, hematocrit, platelets, lactate, pH, PaO$_2$,
+        PaCO$_2$, and bilirubin.
+  \item \textbf{Neurologic features:} GCS eye, verbal, and motor component
+        summaries, plus total GCS at the last complete time point.
+  \item \textbf{Comorbidities:} prior-only diagnosis-derived flags for major
+        chronic conditions and a simplified Charlson-style comorbidity score
+        \cite{charlson1987new}.
+\end{itemize}
+
+Comorbidity features were intentionally derived from diagnoses attached to
+\emph{prior} admissions only, rather than the index hospitalization, to avoid
+label leakage from codes assigned after the outcome-defining admission. All preprocessing
+steps, including imputation and scaling transformations,
+were fit exclusively on the training cohort and applied unchanged to
+validation and test cohorts.
+
+\subsection{Exploratory Evidence of Temporal Shift}
+
+Exploratory analyses indicate visible distributional changes across temporal
+cohorts for patient age and several clinically relevant laboratory and
+physiologic variables, including lactate, creatinine, and mean arterial
+pressure. Figure~\ref{fig:shift} illustrates representative examples. These observations
+do not constitute a formal statistical drift test, but
+they provide empirical motivation for a temporally ordered evaluation design
+rather than random train/test splits.
+
+\begin{figure*}[t]
+  \centering
+  \subfloat[Age distribution]{\includegraphics[width=0.24\textwidth]{temporal_shift_age.png}}\hfill
+  \subfloat[Lactate distribution]{\includegraphics[width=0.24\textwidth]{temporal_shift_lactate.png}}\hfill
+  \subfloat[MAP distribution]{\includegraphics[width=0.24\textwidth]{temporal_shift_map.png}}\hfill
+  \subfloat[Creatinine distribution]{\includegraphics[width=0.24\textwidth]{temporal_shift_creatinine.png}}
+  \caption{Examples of covariate distribution changes across temporal cohorts.
+    Later cohorts exhibit modest but visible shifts in age, lactate, mean arterial
+    pressure, and creatinine distributions, motivating prospective temporal
+    validation.}
+  \label{fig:shift}
+\end{figure*}
+
+\subsection{Models and Preprocessing}
+
+We compared two classifiers: logistic regression (LR) implemented in
+scikit-learn \cite{pedregosa2011scikit} and gradient-boosted trees implemented
+with XGBoost \cite{chen2016xgboost}. LR used the \texttt{liblinear} solver,
+balanced class weights, regularization parameter $C=1.0$, and a maximum of
+2,000 iterations. XGBoost used 400 estimators, maximum depth 4, learning rate
+0.05, subsample 0.8, column subsampling 0.8, and $L_2$ regularization
+$\lambda=1.0$.
+
+Preprocessing matched the repository notebooks. Numeric variables were median-imputed for both models.
+Standardization was applied for LR but omitted for XGBoost due to the scale invariance of
+tree-based models. Categorical variables were imputed with the most frequent category and
+one-hot encoded with \texttt{handle\_unknown="ignore"} to prevent errors
+when unseen categories appeared in future cohorts. All preprocessing
+transformers were fit on the training data available under each policy only.
+
+\subsection{Evaluation Protocol}
+
+Static deployment trained each model on the 2008--2010 cohort and evaluated on
+the three future test cohorts. We reported AUROC, AUPRC, Brier score, expected
+calibration error (ECE; 10 equally spaced bins), and calibration slope and
+intercept. Calibration slope and intercept were estimated using a logistic
+recalibration model fit to predicted log-odds. Uncertainty was quantified using
+1,000 stratified bootstrap resamples with percentile confidence intervals
+\cite{efron1993introduction}.
+
+To examine operational stability, we selected a fixed XGBoost threshold on the
+2011--2013 validation cohort to achieve 80\% sensitivity
+($\tau = 0.08849$), then applied that threshold unchanged to all three test
+cohorts. This emulates a deployment setting in which the alert threshold is set
+once at launch and not subsequently recalibrated.
+
+For model maintenance, we evaluated three policies:
+\begin{itemize}
+  \item \textbf{Static:} initial training only on 2008--2010.
+  \item \textbf{Expanding-window:} retraining on all cohorts available prior to each test period.
+  \item \textbf{Rolling-window (2):} retraining on the two most recent
+        cohorts before each test period.
+\end{itemize}
+
+\section{Results}
+
+\subsection{Static Deployment Performance}
+
+Table~\ref{tab:static-performance} reports static-deployment performance with
+95\% bootstrap confidence intervals. XGBoost consistently outperformed LR on probabilistic metrics (Brier score
+and ECE) while achieving slightly higher discrimination (AUROC). Importantly, both
+models exhibited stable discrimination across the three prospective
+test cohorts, but only XGBoost
+maintained good calibration.
+
+\begin{table*}[t]
+  \centering
+  \caption{Static deployment performance with 95\% bootstrap confidence intervals
+    across prospective temporal test cohorts.}
+  \label{tab:static-performance}
+  \resizebox{\textwidth}{!}{%
+    \begin{tabular}{llcccccc}
+      \toprule
+      \textbf{Model} & \textbf{Cohort} & \textbf{AUROC} & \textbf{AUROC 95\% CI} & \textbf{AUPRC} & \textbf{Brier} & \textbf{Brier 95\% CI} & \textbf{ECE} \\
+      \midrule
+      \multirow{3}{*}{LR}
+                     & 2014--2016      & 0.858          & (0.849, 0.867)         & 0.496          & 0.171          & (0.167, 0.174)         & 0.267        \\
+                     & 2017--2019      & 0.870          & (0.862, 0.879)         & 0.521          & 0.185          & (0.181, 0.189)         & 0.292        \\
+                     & 2020--2022      & 0.865          & (0.855, 0.874)         & 0.554          & 0.202          & (0.197, 0.207)         & 0.303        \\
+      \midrule
+      \multirow{3}{*}{XGBoost}
+                     & 2014--2016      & 0.880          & (0.871, 0.888)         & 0.540          & 0.071          & (0.069, 0.073)         & 0.012        \\
+                     & 2017--2019      & 0.890          & (0.882, 0.897)         & 0.567          & 0.067          & (0.065, 0.069)         & 0.011        \\
+                     & 2020--2022      & 0.880          & (0.871, 0.888)         & 0.586          & 0.079          & (0.077, 0.082)         & 0.010        \\
+      \bottomrule
+    \end{tabular}%
+  }
+\end{table*}
+
+Figure~\ref{fig:temporal-metrics} visualizes the metric trajectories. XGBoost
+AUROC varied by only 0.010 across the full prospective window, and its ECE
+remained near 0.01 throughout. LR AUROC was likewise stable in absolute terms,
+but its Brier score and ECE worsened across the three test cohorts. AUPRC increased
+for both models in the most recent cohort. This increase
+should not be interpreted as genuine model improvement because AUPRC is
+sensitive to outcome prevalence, which rose from 11.2\% to 13.3\% in the
+2020--2022 cohort.
+
+\begin{figure*}[t]
+  \centering
+  \subfloat[AUROC]{\includegraphics[width=0.24\textwidth]{temporal_auroc.png}}\hfill
+  \subfloat[AUPRC]{\includegraphics[width=0.24\textwidth]{temporal_auprc.png}}\hfill
+  \subfloat[Brier score]{\includegraphics[width=0.24\textwidth]{temporal_brier.png}}\hfill
+  \subfloat[ECE]{\includegraphics[width=0.24\textwidth]{temporal_ece.png}}
+  \caption{Temporal performance trends under static deployment. XGBoost retains
+    stable discrimination and consistently low calibration error, while LR shows poorer
+    probabilistic performance and rising calibration error over time.}
+  \label{fig:temporal-metrics}
+\end{figure*}
+
+\subsection{Calibration Behavior}
+
+XGBoost reliability diagrams stayed close to the identity line across all test
+cohorts (Figure~\ref{fig:calibration}), consistent with the small ECE values in
+Table~\ref{tab:static-performance}. Calibration slopes were 0.993, 1.057, and
+0.994 for the 2014--2016, 2017--2019, and 2020--2022 cohorts, respectively,
+with calibration intercepts near zero. In contrast, LR displayed substantial
+miscalibration from the first prospective cohort onward. This pattern suggests
+a combination of persistent onset miscalibration
+and modest temporal worsening rather than a collapse in rank ordering.
+\begin{figure*}[t]
+  \centering
+  \subfloat[2014--2016]{\includegraphics[width=0.31\textwidth]{calibration_xgboost_2014__2016.png}}\hfill
+  \subfloat[2017--2019]{\includegraphics[width=0.31\textwidth]{calibration_xgboost_2017__2019.png}}\hfill
+  \subfloat[2020--2022]{\includegraphics[width=0.31\textwidth]{calibration_xgboost_2020__2022.png}}
+  \caption{XGBoost reliability diagrams across the three prospective test
+    cohorts. Calibration remains close to ideal across time, with ECE near 0.01
+    and slopes near 1.0.}
+  \label{fig:calibration}
+\end{figure*}
+
+\subsection{Threshold Stability and Alert Burden}
+
+Stable AUROC did not translate into stable threshold behavior. Applying the
+validation-derived XGBoost threshold to future cohorts yielded nearly constant
+sensitivity, but specificity declined and alert burden rose as prevalence
+shifted (Table~\ref{tab:threshold}). The alert rate increased by 5.2 percentage points, from 31.1\% in
+2014--2016 to 36.3\% in 2020--2022. This pattern supports the repository's main operational conclusion:
+the dominant deployment risk is alert-rate inflation under a fixed threshold,
+not major deterioration in discrimination.
+
+\begin{table}[t]
+  \centering
+  \caption{Threshold Stability Under Static XGBoost Deployment
+    ($\tau = 0.08849$ from 2011--2013 validation)}
+  \label{tab:threshold}
+  \begin{tabular}{lccccc}
+    \toprule
+    \textbf{Cohort} & \textbf{Sens.} & \textbf{Spec.} & \textbf{PPV} & \textbf{Alert} & \textbf{Mort.} \\
+    \midrule
+    2014--2016      & 84.4\%         & 75.6\%         & 30.3\%       & 31.1\%         & 11.2\%         \\
+    2017--2019      & 85.7\%         & 74.4\%         & 29.1\%       & 32.1\%         & 10.9\%         \\
+    2020--2022      & 86.1\%         & 71.3\%         & 31.4\%       & 36.3\%         & 13.3\%         \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Impact of Retraining Policies}
+
+Table~\ref{tab:policy-summary} summarizes mean performance across the three
+prospective test cohorts. For XGBoost, expanding-window and rolling-window
+retraining modestly improved average AUROC, AUPRC, Brier score, and ECE
+relative to static deployment, but bootstrap confidence intervals substantially
+overlap across policies at each cohort. These improvements are
+therefore small and not statistically compelling.
+
+For LR, retraining materially improved probabilistic performance. Rolling-
+window retraining reduced mean Brier score from 0.186 to 0.163 and mean ECE
+from 0.287 to 0.252. The largest gain occurred in the 2020--2022 cohort, where
+rolling-window retraining reduced Brier score from 0.202 (95\% CI 0.197,
+0.207) to 0.158 (95\% CI 0.154, 0.162) and ECE from 0.303 (95\% CI 0.298,
+0.308) to 0.234 (95\% CI 0.229, 0.239), with non-overlapping confidence
+intervals.
+
+\begin{table*}[t]
+  \centering
+  \caption{Mean Performance Across the Three Prospective Test Cohorts}
+  \label{tab:policy-summary}
+  \resizebox{\textwidth}{!}{%
+    \begin{tabular}{llccccc}
+      \toprule
+      \textbf{Model} & \textbf{Policy}    & \textbf{Mean AUROC} & \textbf{Mean AUPRC} & \textbf{Mean Brier} & \textbf{Mean ECE} & \textbf{Worst-case metric} \\
+      \midrule
+      \multirow{3}{*}{XGBoost}
+                     & Static             & 0.883               & 0.564               & 0.0726              & 0.0108            & Worst Brier = 0.0793       \\
+                     & Expanding-window   & 0.889               & 0.584               & 0.0708              & 0.0094            & Worst Brier = 0.0772       \\
+                     & Rolling-window (2) & 0.888               & 0.578               & 0.0714              & 0.0099            & Worst Brier = 0.0781       \\
+      \midrule
+      \multirow{3}{*}{LR}
+                     & Static             & 0.864               & 0.524               & 0.1860              & 0.287             & Worst ECE = 0.303          \\
+                     & Expanding-window   & 0.868               & 0.531               & 0.1690              & 0.262             & Worst ECE = 0.269          \\
+                     & Rolling-window (2) & 0.868               & 0.528               & 0.1630              & 0.252             & Worst ECE = 0.263          \\
+      \bottomrule
+    \end{tabular}%
+  }
+\end{table*}
+
+Figure~\ref{fig:policy} shows XGBoost policy comparisons from the repository.
+The curves visually confirm the quantitative summary: retraining
+provides small average gains but does not materially change the
+overall temporal performance pattern. The model is already temporally robust
+enough that threshold review is a more urgent maintenance priority than mandatory full retraining.
+
+\begin{figure*}[t]
+  \centering
+  \subfloat[AUROC by policy]{\includegraphics[width=0.31\textwidth]{xgboost_auroc_policy_comparison.png}}\hfill
+  \subfloat[ECE by policy]{\includegraphics[width=0.31\textwidth]{xgboost_ece_policy_comparison.png}}\hfill
+  \subfloat[Brier score by policy]{\includegraphics[width=0.31\textwidth]{xgboost_brier_policy_comparison.png}}
+  \caption{XGBoost retraining policy comparison across temporal cohorts.
+    Expanding-window and rolling-window policies provide small average gains, but
+    the repository's bootstrap analyses indicate that these differences are not
+    statistically significant.}
+  \label{fig:policy}
+\end{figure*}
+
+\begin{table}[t]
+  \centering
+  \caption{LR Expected Calibration Error by Retraining Policy}
+  \label{tab:lr-ece}
+  \resizebox{\columnwidth}{!}{%
+    \begin{tabular}{lccc}
+      \toprule
+      \textbf{Cohort} & \textbf{Static}      & \textbf{Expanding}   & \textbf{Rolling (2)} \\
+      \midrule
+      2014--2016      & 0.267 (0.264, 0.272) & 0.263 (0.259, 0.267) & 0.263 (0.259, 0.267) \\
+      2017--2019      & 0.292 (0.288, 0.296) & 0.269 (0.265, 0.274) & 0.258 (0.254, 0.262) \\
+      2020--2022      & 0.303 (0.298, 0.308) & 0.255 (0.250, 0.260) & 0.234 (0.229, 0.239) \\
+      \bottomrule
+    \end{tabular}%
+  }
+\end{table}
+
+\section{Discussion}
+
+Three principal conclusions emerge from these analyses.
+
+First, discrimination alone gave an incomplete picture of temporal robustness.
+Both models retained broadly stable AUROC across future cohorts, and XGBoost in
+particular remained highly discriminative for the full study horizon. If model
+monitoring had focused only on AUROC, the deployment would have appeared
+largely stable.
+
+Second, calibration and operational behavior separated the models more clearly
+than AUROC. XGBoost remained well calibrated in all three test
+cohorts, while LR was poorly calibrated throughout and benefited from regular
+retraining. This is consistent with the repository's interpretation that LR's
+problem is not primarily discrimination failure, but unreliable probability
+estimation. For such models, post-hoc recalibration may be a more direct remedy
+than architectural or training-window changes alone.
+
+Third, the main deployment risk was threshold drift under changing prevalence.
+Even with stable XGBoost AUROC and ECE, a fixed validation-derived threshold led
+to a meaningfully larger alert burden in the most recent cohort. In practice,
+that kind of silent operational drift can affect workflow load and clinician
+trust more than a small change in AUROC. This finding argues for prospective
+monitoring of alert rate, specificity, and event prevalence in addition to
+standard discrimination metrics.
+
+The retraining experiments refine that conclusion. For XGBoost, retraining was
+not strongly justified by the available evidence: gains were small and lacked
+clear statistical support. For LR, however, rolling-window retraining yielded
+statistically meaningful improvements in Brier score and ECE. Model maintenance
+policies therefore appear to be model-class specific rather than universally
+beneficial.
+
+\subsection{Limitations}
+
+This study used a single-center retrospective dataset from BIDMC, so external
+validation is still required before drawing conclusions about transportability
+to other institutions or health systems. We did not model clinician responses
+to alerts, so alert fatigue is inferred from alert burden rather than directly
+observed behavior. The study also focused on two standard tabular baselines and
+did not evaluate post-hoc recalibration methods such as Platt scaling or
+isotonic regression, which are natural next steps for the LR results. Finally,
+the 2020--2022 cohort includes the COVID-19 period, which may reflect a
+structural break rather than gradual temporal drift.
+
+\section{Conclusion}
+
+In this MIMIC-IV study of ICU mortality prediction, temporal dataset shift did
+not produce major discrimination decay for XGBoost, but it did expose a more
+important operational failure mode: threshold instability under changing event
+prevalence. Static AUROC was therefore insufficient as a deployment-monitoring
+signal. Calibration quality and alert burden provided more actionable evidence
+about whether the model remained safe and usable over time. For robust tree-
+based models, periodic threshold recalibration may be a more effective maintenance
+intervention than routine full retraining. For linear models with persistent
+probability miscalibration, retraining helps, but recalibration remains
+necessary.
+
+\section*{Data and Code Availability}
+
+This study used the MIMIC-IV v3.1 database, which is publicly available
+through PhysioNet (\url{https://physionet.org/content/mimiciv/3.1/},
+DOI: 10.13026/kpb9-mt58).\cite{johnson2023mimic,goldberger2000physiobank}
+Access is restricted to credentialed users who complete the required
+training modules and sign the PhysioNet Credentialed Health Data Use
+Agreement. Researchers may apply for access at
+\url{https://physionet.org}.
+
+The SQL feature-extraction pipeline, model training notebooks, and
+analysis scripts used in this study are available at
+\url{https://github.com/dmckinney-ml/mimic-iv-temporal-shift-icu-mortality}.
+
+\section*{Acknowledgments}
+
+This study used the MIMIC-IV v3.1 database \cite{johnson2023mimic},
+accessible through PhysioNet \cite{goldberger2000physiobank}. The authors thank
+Beth Israel Deaconess Medical Center and the MIMIC team for making this
+resource available under the PhysioNet Credentialed Health Data License 1.5.0.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

@@ -20,7 +20,8 @@ poetry.lock
 !.vscode/settings.json
 !.vscode/extensions.json
 !.vscode/launch.json
-
+.prettierignore
+.editorconfig
 # Pytest, coverage, and test outputs
 .pytest_cache/
 .coverage
@@ -78,3 +79,9 @@ secrets.json
 gradio_cached_examples/
 flagged/
 app/__pycache__/
+
+# Paper build artifacts — keep .tex, .bib, .pdf; ignore everything else
+paper/*
+!paper/*.tex
+!paper/*.bib
+!paper/*.pdf

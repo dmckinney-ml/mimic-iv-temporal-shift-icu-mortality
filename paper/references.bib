@@ -1,0 +1,236 @@
+% ─────────────────────────────────────────────────────────────────────────────
+% references.bib  —  IEEE-formatted BibTeX for:
+%   "Temporal Dataset Shift and Model Maintenance Strategies in ICU
+%    Mortality Prediction Using MIMIC-IV"
+% ─────────────────────────────────────────────────────────────────────────────
+
+% ── Dataset ──────────────────────────────────────────────────────────────────
+
+@article{johnson2023mimic,
+  author    = {Johnson, Alistair E. W. and Bulgarelli, Lucas and Shen, Lu
+               and Gayles, Alvin and Shammari, Ayad and Lehman,
+               Leo-Anthony and Mark, Roger G. and Pollard, Tom J.
+               and Badawi, Omar and Raffa, Jesse D.},
+  title     = {{MIMIC-IV}, a Freely Accessible Electronic Health Record
+               Dataset},
+  journal   = {Scientific Data},
+  volume    = {10},
+  number    = {1},
+  pages     = {1},
+  year      = {2023},
+  publisher = {Nature Publishing Group},
+  doi       = {10.1038/s41597-022-01899-x}
+}
+
+@article{goldberger2000physiobank,
+  author    = {Goldberger, Ary L. and Amaral, Luis A. N. and Glass, Leon
+               and Hausdorff, Jeffrey M. and Ivanov, Plamen Ch.
+               and Mark, Roger G. and Mietus, Joseph E.
+               and Moody, George B. and Peng, Chung-Kang
+               and Stanley, H. Eugene},
+  title     = {{PhysioBank, PhysioToolkit, and PhysioNet}: Components of a
+               New Research Resource for Complex Physiologic Signals},
+  journal   = {Circulation},
+  volume    = {101},
+  number    = {23},
+  pages     = {e215--e220},
+  year      = {2000},
+  publisher = {Lippincott Williams \& Wilkins},
+  doi       = {10.1161/01.CIR.101.23.e215}
+}
+
+% ── Machine learning tools ───────────────────────────────────────────────────
+
+@inproceedings{chen2016xgboost,
+  author    = {Chen, Tianqi and Guestrin, Carlos},
+  title     = {{XGBoost}: A Scalable Tree Boosting System},
+  booktitle = {Proceedings of the 22nd {ACM SIGKDD} International
+               Conference on Knowledge Discovery and Data Mining},
+  pages     = {785--794},
+  year      = {2016},
+  organization = {ACM},
+  doi       = {10.1145/2939672.2939785}
+}
+
+@article{pedregosa2011scikit,
+  author    = {Pedregosa, Fabian and Varoquaux, Ga{\"e}l and Gramfort,
+               Alexandre and Michel, Vincent and Thirion, Bertrand
+               and Grisel, Olivier and Blondel, Mathieu and Prettenhofer,
+               Peter and Weiss, Ron and Dubourg, Vincent and Vanderplas,
+               Jake and Passos, Alexandre and Cournapeau, David
+               and Brucher, Matthieu and Perrot, Matthieu
+               and Duchesnay, {\'E}douard},
+  title     = {Scikit-learn: Machine Learning in {Python}},
+  journal   = {Journal of Machine Learning Research},
+  volume    = {12},
+  pages     = {2825--2830},
+  year      = {2011}
+}
+
+% ── Dataset shift ─────────────────────────────────────────────────────────────
+
+@book{quinonero2009dataset,
+  author    = {Qui{\~n}onero-Candela, Joaquin and Sugiyama, Masashi
+               and Schwaighofer, Anton and Lawrence, Neil D.},
+  title     = {Dataset Shift in Machine Learning},
+  publisher = {MIT Press},
+  address   = {Cambridge, MA},
+  year      = {2009}
+}
+
+@article{moreno2012unifying,
+  author    = {Moreno-Torres, Jose G. and Raeder, Troy and
+               Alaiz-Rodr{\'i}guez, Roc{\'i}o and Chawla, Nitesh V.
+               and Herrera, Francisco},
+  title     = {A Unifying View on Dataset Shift in Classification},
+  journal   = {Pattern Recognition},
+  volume    = {45},
+  number    = {1},
+  pages     = {521--530},
+  year      = {2012},
+  publisher = {Elsevier},
+  doi       = {10.1016/j.patcog.2011.06.019}
+}
+
+% ── Calibration ───────────────────────────────────────────────────────────────
+
+@inproceedings{guo2017calibration,
+  author    = {Guo, Chuan and Pleiss, Geoff and Sun, Yu and Weinberger,
+               Kilian Q.},
+  title     = {On Calibration of Modern Neural Networks},
+  booktitle = {Proceedings of the 34th International Conference on
+               Machine Learning},
+  pages     = {1321--1330},
+  year      = {2017},
+  organization = {PMLR},
+  volume    = {70}
+}
+
+@article{davis2017calibration,
+  author    = {Davis, Shan E. and Lasko, Thomas A. and Chen, Guanhua
+               and Siew, Edward D. and Matheny, Michael E.},
+  title     = {Calibration Drift in Regression and Machine Learning Models
+               for Acute Kidney Injury},
+  journal   = {Journal of the American Medical Informatics Association},
+  volume    = {24},
+  number    = {6},
+  pages     = {1052--1061},
+  year      = {2017},
+  publisher = {Oxford University Press},
+  doi       = {10.1093/jamia/ocx030}
+}
+
+% ── Temporal robustness in clinical ML ───────────────────────────────────────
+
+@inproceedings{nestor2019feature,
+  author    = {Nestor, Bret and McDermott, Matthew B. A. and Boag, Willie
+               and Berner, Gabriela and Naumann, Tristan and Hughes,
+               Michael C. and Goldenberg, Anna and Ghassemi, Marzyeh},
+  title     = {Feature Robustness in Non-Stationary Health Records:
+               Caveats to Deployable Model Performance in Common Clinical
+               Machine Learning Tasks},
+  booktitle = {Proceedings of the 4th Machine Learning for Healthcare
+               Conference},
+  pages     = {381--405},
+  year      = {2019},
+  organization = {PMLR},
+  volume    = {106}
+}
+
+% ── Clinical ML and EHR ───────────────────────────────────────────────────────
+
+@article{rajkomar2018scalable,
+  author    = {Rajkomar, Alvin and Oren, Eyal and Chen, Kai and Dai,
+               Andrew M. and Hajaj, Nissan and Hardt, Michaela and Liu,
+               Peter J. and Liu, Xiaobing and Marcus, Jakob and Sun, Mimi
+               and Sundberg, Patrik and Yee, Hector and Zhang, Kun and
+               Zhang, Yi and Flores, Gerardo and Duggan, Gavin E. and
+               Irvine, Jamie and Le, Quoc and Litsch, Kurt and Mossin,
+               Alexander and Tansuwan, Justin and Wang, De and Wexler,
+               James and Wilson, Jimbo and Ludwig, Dana and Volchenboum,
+               Samuel L. and Chou, Katherine and Pearson, Michael and
+               Madabushi, Srinivasan and Shah, Nigam H. and Butte, Atul J.
+               and Howell, Michael D. and Cui, Claire and Corrado, Greg S.
+               and Dean, Jeff},
+  title     = {Scalable and Accurate Deep Learning with Electronic Health
+               Records},
+  journal   = {NPJ Digital Medicine},
+  volume    = {1},
+  number    = {1},
+  pages     = {18},
+  year      = {2018},
+  publisher = {Nature Publishing Group},
+  doi       = {10.1038/s41746-018-0029-1}
+}
+
+@article{harutyunyan2019multitask,
+  author    = {Harutyunyan, Hrayr and Khachatrian, Hrant and Kale, David C.
+               and Ver Steeg, Greg and Galstyan, Aram},
+  title     = {Multitask Learning and Benchmarking with Clinical Time Series
+               Data},
+  journal   = {Scientific Data},
+  volume    = {6},
+  number    = {1},
+  pages     = {96},
+  year      = {2019},
+  publisher = {Nature Publishing Group},
+  doi       = {10.1038/s41597-019-0103-9}
+}
+
+% ── Critical care scoring ────────────────────────────────────────────────────
+
+@article{knaus1985apache,
+  author    = {Knaus, William A. and Draper, Elizabeth A. and Wagner,
+               Douglas P. and Zimmerman, John E.},
+  title     = {{APACHE II}: A Severity of Disease Classification System},
+  journal   = {Critical Care Medicine},
+  volume    = {13},
+  number    = {10},
+  pages     = {818--829},
+  year      = {1985},
+  publisher = {Lippincott Williams \& Wilkins},
+  doi       = {10.1097/00003246-198510000-00009}
+}
+
+% ── Alert fatigue ────────────────────────────────────────────────────────────
+
+@article{van2006overriding,
+  author    = {van der Sijs, Heleen and Aarts, Jos and Vulto, Arnold
+               and Berg, Marc},
+  title     = {Overriding of Drug Safety Alerts in Computerized Physician
+               Order Entry},
+  journal   = {Journal of the American Medical Informatics Association},
+  volume    = {13},
+  number    = {2},
+  pages     = {138--147},
+  year      = {2006},
+  publisher = {Oxford University Press},
+  doi       = {10.1197/jamia.M1809}
+}
+
+% ── Comorbidity index ────────────────────────────────────────────────────────
+
+@article{charlson1987new,
+  author    = {Charlson, Mary E. and Pompei, Peter and Ales, Kathy L.
+               and MacKenzie, C. Ronald},
+  title     = {A New Method of Classifying Prognostic Comorbidity in
+               Longitudinal Studies: Development and Validation},
+  journal   = {Journal of Chronic Diseases},
+  volume    = {40},
+  number    = {5},
+  pages     = {373--383},
+  year      = {1987},
+  publisher = {Elsevier},
+  doi       = {10.1016/0021-9681(87)90171-8}
+}
+
+% ── Bootstrap inference ──────────────────────────────────────────────────────
+
+@book{efron1993introduction,
+  author    = {Efron, Bradley and Tibshirani, Robert J.},
+  title     = {An Introduction to the Bootstrap},
+  publisher = {Chapman \& Hall/{CRC}},
+  address   = {New York},
+  year      = {1993},
+  doi       = {10.1201/9780429246593}
+}
