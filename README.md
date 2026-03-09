@@ -2,9 +2,11 @@
 ![Dataset](https://img.shields.io/badge/dataset-MIMIC--IV-green)
 ![Task](https://img.shields.io/badge/task-ICU%20mortality%20prediction-orange)
 ![Models](https://img.shields.io/badge/models-LR%20%7C%20XGBoost-purple)
-![Results](https://img.shields.io/badge/baseline_AUROC-0.880-brightgreen)
+![Preprint](https://img.shields.io/badge/preprint-not%20peer%20reviewed-yellow)
 
 # Temporal Dataset Shift and Model Maintenance in ICU Mortality Prediction (MIMIC-IV v3.1)
+
+**Preprint. Not yet peer reviewed.** &nbsp;|&nbsp; [Read the paper (PDF)](paper/main-ieee.pdf)
 
 ## Overview
 
