@@ -82,6 +82,6 @@ app/__pycache__/
 
 # Paper build artifacts — keep .tex, .bib, .pdf; ignore everything else
 paper/*
-!paper/*.tex
+!paper/main-ieee.tex
 !paper/*.bib
-!paper/*.pdf
+!paper/main-ieee.pdf
